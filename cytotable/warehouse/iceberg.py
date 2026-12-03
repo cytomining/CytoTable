@@ -1083,7 +1083,7 @@ def _read_sql_view(bundle: TinyCatalog, view_name: str) -> pd.DataFrame:
                 bundle.load_table(tuple(qualified.split("."))).scan().to_arrow()
             )
             reader.register(table_name, arrow_table)
-        return reader.execute(sql).fetch_arrow_table().to_pandas()
+        return reader.sql(sql).to_arrow_table().to_pandas()
 
 
 def _read_profile_with_images_view(bundle: TinyCatalog, view_name: str) -> pd.DataFrame:

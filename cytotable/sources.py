@@ -147,19 +147,17 @@ def _get_source_filepaths(
             if element["source_path"].suffix.lower() == ".sqlite":
                 # perform a query to find the table names from the sqlite file
                 try:
-                    table_names = (
-                        ddb_reader.execute(
+                    table_names = [
+                        name
+                        for (name,) in ddb_reader.execute(
                             """
-                            /* perform query on sqlite_master table for metadata on tables */
-                            SELECT name as table_name
+                            SELECT name
                             FROM sqlite_scan(?, 'sqlite_master')
                             WHERE type='table'
                             """,
                             parameters=[str(element["source_path"])],
-                        )
-                        .fetch_arrow_table()["table_name"]
-                        .to_pylist()
-                    )
+                        ).fetchall()
+                    ]
                 except duckdb.Error as e:
                     _raise_if_sqlite_readonly_error(
                         e, source_path=element["source_path"]
