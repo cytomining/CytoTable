@@ -76,6 +76,10 @@ repos:
     rev: v0.1.17
     hooks:
     -   id: almanack-check
+        # These two metrics depend on the ecosyste.ms API, which returns
+        # HTTP 429 to almanack's default python-requests User-Agent, so they
+        # always read as failing. Remove once almanack fixes its requests.
+        args: ["--ignore=['SGA-GL-0015','SGA-GL-0017']"]
 -   repo: https://github.com/jsh9/pydoclint
     rev: 0.11.1
     hooks:
