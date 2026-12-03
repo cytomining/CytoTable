@@ -23,7 +23,7 @@ from pyarrow import csv, parquet
 from pycytominer.cyto_utils.cells import SingleCells
 from sqlalchemy.util import deprecations
 
-from cytotable.utils import _column_sort, _parsl_loaded
+from cytotable.utils import _column_sort, _parsl_loaded, _relation_to_arrow_table
 
 # filters sqlalchemy 2.0 uber warning
 # referenced from: https://stackoverflow.com/a/76308286
@@ -517,11 +517,9 @@ def fixture_cellprofiler_merged_examplehuman(
     cells_table = col_renames(name="Cells", table=cells_table)
     nuclei_table = col_renames(name="Nuclei", table=nuclei_table)
 
-    control_result = duckdb.connect().sql("""
+    control_result = _relation_to_arrow_table(duckdb.connect().sql("""
             SELECT
-                cytoplasm.* EXCLUDE (Metadata_ImageNumber, Metadata_ObjectNumber),
-                cells.* EXCLUDE (Metadata_ImageNumber, Metadata_ObjectNumber),
-                nuclei.*
+                *
             FROM
                 image_table AS image
             LEFT JOIN cytoplasm_table AS cytoplasm ON
@@ -532,7 +530,15 @@ def fixture_cellprofiler_merged_examplehuman(
             LEFT JOIN nuclei_table AS nuclei ON
                 nuclei.Metadata_ImageNumber = cytoplasm.Metadata_ImageNumber
                 AND nuclei.Metadata_ObjectNumber = cytoplasm.Metadata_Cytoplasm_Parent_Nuclei
-        """).to_arrow_table()
+        """))
+
+    # reversed order column check as col removals will change index order
+    cols = []
+    for i, colname in reversed(list(enumerate(control_result.column_names))):
+        if colname not in cols:
+            cols.append(colname)
+        else:
+            control_result = control_result.remove_column(i)
 
     # inner sorted alphabetizes any columns which may not be part of custom_sort
     # outer sort provides pycytominer-specific column sort order
@@ -552,7 +558,7 @@ def fixture_cellprofiler_merged_nf1data(
     CellProfiler NF1_SchwannCell SQLite Data
     """
 
-    control_result = (
+    control_result = _relation_to_arrow_table(
         duckdb.connect()
         # segmented executes below are used to parameterize the sqlite source
         # without using the same parameter in the select query (unnecessary after CALL)
@@ -568,15 +574,16 @@ def fixture_cellprofiler_merged_nf1data(
             parameters=[
                 f"{data_dir_cellprofiler}/NF1_SchwannCell_data/all_cellprofiler.sqlite"
             ],
-        )
-        .sql("""
+        ).sql(
+            """
             /* perform query on sqlite tables through duckdb */
             SELECT
+                image.ImageNumber,
                 image.Image_Metadata_Well,
                 image.Image_Metadata_Plate,
                 COLUMNS('Image_FileName_.*'),
-                cytoplasm.* EXCLUDE (ImageNumber),
-                cells.* EXCLUDE (ImageNumber),
+                cytoplasm.*,
+                cells.*,
                 nuclei.*
             FROM Per_Cytoplasm cytoplasm
             LEFT JOIN Per_Cells cells USING (ImageNumber)
@@ -585,10 +592,17 @@ def fixture_cellprofiler_merged_nf1data(
             WHERE
                 cells.Cells_Number_Object_Number = cytoplasm.Cytoplasm_Parent_Cells
                 AND nuclei.Nuclei_Number_Object_Number = cytoplasm.Cytoplasm_Parent_Nuclei
-        """)
-        .to_arrow_table()
-        .drop_null()
-    )
+        """
+        )
+    ).drop_null()
+
+    # reversed order column check as col removals will change index order
+    cols = []
+    for i, colname in reversed(list(enumerate(control_result.column_names))):
+        if colname not in cols:
+            cols.append(colname)
+        else:
+            control_result = control_result.remove_column(i)
 
     control_result = control_result.rename_columns(
         [

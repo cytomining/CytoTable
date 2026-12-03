@@ -267,6 +267,27 @@ def _duckdb_reader() -> duckdb.DuckDBPyConnection:
     )
 
 
+def _relation_to_arrow_table(relation: duckdb.DuckDBPyRelation) -> pa.Table:
+    """
+    Materializes a DuckDB relation as an Arrow table, keeping duplicate column names.
+
+    Relation Arrow export renames repeated names (for ex. `id` and `id_1`),
+    whereas `con.execute()` results kept them, which callers collapsing
+    duplicates by name (for ex. a `SELECT *` over a join) depend on.
+    The `con.execute()` Arrow export is deprecated in DuckDB 2.0.
+
+    Args:
+        relation (duckdb.DuckDBPyRelation):
+            Relation from `con.sql(...)`.
+
+    Returns:
+        pa.Table:
+            The relation's rows, with the column names as written in the query.
+    """
+
+    return relation.to_arrow_table().rename_columns(relation.columns)
+
+
 def _raise_if_sqlite_readonly_error(
     duckdb_exc: duckdb.Error, source_path: Union[str, pathlib.Path]
 ) -> None:
