@@ -545,19 +545,17 @@ window.runMermaid = runMermaid;</script>
             <span class="k">if</span> <span class="n">element</span><span class="p">[</span><span class="s2">"source_path"</span><span class="p">]</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">".sqlite"</span><span class="p">:</span>
                 <span class="c1"># perform a query to find the table names from the sqlite file</span>
                 <span class="k">try</span><span class="p">:</span>
-                    <span class="n">table_names</span> <span class="o">=</span> <span class="p">(</span>
-                        <span class="n">ddb_reader</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                    <span class="n">table_names</span> <span class="o">=</span> <span class="p">[</span>
+                        <span class="n">name</span>
+                        <span class="k">for</span> <span class="p">(</span><span class="n">name</span><span class="p">,)</span> <span class="ow">in</span> <span class="n">ddb_reader</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
 <span class="w">                            </span><span class="sd">"""</span>
-<span class="sd">                            /* perform query on sqlite_master table for metadata on tables */</span>
-<span class="sd">                            SELECT name as table_name</span>
+<span class="sd">                            SELECT name</span>
 <span class="sd">                            FROM sqlite_scan(?, 'sqlite_master')</span>
 <span class="sd">                            WHERE type='table'</span>
 <span class="sd">                            """</span><span class="p">,</span>
                             <span class="n">parameters</span><span class="o">=</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">element</span><span class="p">[</span><span class="s2">"source_path"</span><span class="p">])],</span>
-                        <span class="p">)</span>
-                        <span class="o">.</span><span class="n">fetch_arrow_table</span><span class="p">()[</span><span class="s2">"table_name"</span><span class="p">]</span>
-                        <span class="o">.</span><span class="n">to_pylist</span><span class="p">()</span>
-                    <span class="p">)</span>
+                        <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+                    <span class="p">]</span>
                 <span class="k">except</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">Error</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
                     <span class="n">_raise_if_sqlite_readonly_error</span><span class="p">(</span>
                         <span class="n">e</span><span class="p">,</span> <span class="n">source_path</span><span class="o">=</span><span class="n">element</span><span class="p">[</span><span class="s2">"source_path"</span><span class="p">]</span>

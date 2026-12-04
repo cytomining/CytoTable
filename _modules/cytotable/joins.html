@@ -1371,9 +1371,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    Returns:</span>
 <span class="sd">        str:</span>
 <span class="sd">            A predicate matching nulls, NaN, and positive or negative infinity.</span>
+<span class="sd">            Written as a CASE expression because DuckDB 2.0 pushes a bare</span>
+<span class="sd">            ``NOT isfinite(col)`` filter into Parquet scans, where row-group</span>
+<span class="sd">            statistics ignore NaN and the matching rows are pruned away.</span>
 <span class="sd">    """</span>
     <span class="n">identifier</span> <span class="o">=</span> <span class="s1">'"'</span> <span class="o">+</span> <span class="n">column</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'"'</span><span class="p">,</span> <span class="s1">'""'</span><span class="p">)</span> <span class="o">+</span> <span class="s1">'"'</span>
-    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2"> IS NULL OR NOT isfinite(</span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2">)"</span></div>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2"> IS NULL OR "</span>
+        <span class="sa">f</span><span class="s2">"CASE WHEN isfinite(</span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2">) THEN FALSE ELSE TRUE END"</span>
+    <span class="p">)</span></div>
 
 
 

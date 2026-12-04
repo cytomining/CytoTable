@@ -681,6 +681,30 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<div class="viewcode-block" id="_relation_to_arrow_table">
+<a class="viewcode-back" href="../../python-api.html#cytotable.utils._relation_to_arrow_table">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_relation_to_arrow_table</span><span class="p">(</span><span class="n">relation</span><span class="p">:</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">DuckDBPyRelation</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pa</span><span class="o">.</span><span class="n">Table</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Materializes a DuckDB relation as an Arrow table, keeping duplicate column names.</span>
+
+<span class="sd">    Relation Arrow export renames repeated names (for ex. `id` and `id_1`),</span>
+<span class="sd">    whereas `con.execute()` results kept them, which callers collapsing</span>
+<span class="sd">    duplicates by name (for ex. a `SELECT *` over a join) depend on.</span>
+<span class="sd">    The `con.execute()` Arrow export is deprecated in DuckDB 2.0.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        relation (duckdb.DuckDBPyRelation):</span>
+<span class="sd">            Relation from `con.sql(...)`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        pa.Table:</span>
+<span class="sd">            The relation's rows, with the column names as written in the query.</span>
+<span class="sd">    """</span>
+
+    <span class="k">return</span> <span class="n">relation</span><span class="o">.</span><span class="n">to_arrow_table</span><span class="p">()</span><span class="o">.</span><span class="n">rename_columns</span><span class="p">(</span><span class="n">relation</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="_raise_if_sqlite_readonly_error">
 <a class="viewcode-back" href="../../python-api.html#cytotable.utils._raise_if_sqlite_readonly_error">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">_raise_if_sqlite_readonly_error</span><span class="p">(</span>

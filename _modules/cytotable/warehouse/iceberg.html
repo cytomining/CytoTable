@@ -1526,7 +1526,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    Read a saved SQL view by materializing Iceberg tables into DuckDB.</span>
 <span class="sd">    """</span>
 
-    <span class="kn">from</span><span class="w"> </span><span class="nn">cytotable.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_duckdb_reader</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">cytotable.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_duckdb_reader</span><span class="p">,</span> <span class="n">_relation_to_arrow_table</span>
 
     <span class="n">registry</span> <span class="o">=</span> <span class="n">bundle</span><span class="o">.</span><span class="n">_read_registry</span><span class="p">()</span>
     <span class="n">spec</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">cast</span><span class="p">(</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">registry</span><span class="p">[</span><span class="s2">"views"</span><span class="p">])[</span><span class="n">view_name</span><span class="p">])</span>
@@ -1539,7 +1539,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">bundle</span><span class="o">.</span><span class="n">load_table</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">qualified</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)))</span><span class="o">.</span><span class="n">scan</span><span class="p">()</span><span class="o">.</span><span class="n">to_arrow</span><span class="p">()</span>
             <span class="p">)</span>
             <span class="n">reader</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">table_name</span><span class="p">,</span> <span class="n">arrow_table</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">reader</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">sql</span><span class="p">)</span><span class="o">.</span><span class="n">fetch_arrow_table</span><span class="p">()</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">_relation_to_arrow_table</span><span class="p">(</span><span class="n">reader</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="n">sql</span><span class="p">))</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_read_profile_with_images_view</span><span class="p">(</span><span class="n">bundle</span><span class="p">:</span> <span class="n">TinyCatalog</span><span class="p">,</span> <span class="n">view_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>

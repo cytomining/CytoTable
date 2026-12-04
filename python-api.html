@@ -968,7 +968,10 @@ any other common numeric column.</p>
 <dd class="field-odd"><p><strong>column</strong> (<em>str</em>) – Numeric pagination column name.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>A predicate matching nulls, NaN, and positive or negative infinity.</p>
+<dd class="field-even"><p>A predicate matching nulls, NaN, and positive or negative infinity.
+Written as a CASE expression because DuckDB 2.0 pushes a bare
+<code class="docutils literal notranslate"><span class="pre">NOT</span> <span class="pre">isfinite(col)</span></code> filter into Parquet scans, where row-group
+statistics ignore NaN and the matching rows are pruned away.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>str</p>
@@ -2589,6 +2592,27 @@ exception for the caller to handle.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="cytotable.utils._relation_to_arrow_table">
+<span class="sig-prename descclassname"><span class="pre">cytotable.utils.</span></span><span class="sig-name descname"><span class="pre">_relation_to_arrow_table</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">relation</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DuckDBPyRelation</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Table</span></span></span><a class="reference internal" href="_modules/cytotable/utils.html#_relation_to_arrow_table"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cytotable.utils._relation_to_arrow_table" title="Link to this definition">¶</a></dt>
+<dd><p>Materializes a DuckDB relation as an Arrow table, keeping duplicate column names.</p>
+<p>Relation Arrow export renames repeated names (for ex. <cite>id</cite> and <cite>id_1</cite>),
+whereas <cite>con.execute()</cite> results kept them, which callers collapsing
+duplicates by name (for ex. a <cite>SELECT *</cite> over a join) depend on.
+The <cite>con.execute()</cite> Arrow export is deprecated in DuckDB 2.0.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>relation</strong> (<em>duckdb.DuckDBPyRelation</em>) – Relation from <cite>con.sql(…)</cite>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The relation’s rows, with the column names as written in the query.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pa.Table</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="cytotable.utils._remove_empty_dirs">
 <span class="sig-prename descclassname"><span class="pre">cytotable.utils.</span></span><span class="sig-name descname"><span class="pre">_remove_empty_dirs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="_modules/cytotable/utils.html#_remove_empty_dirs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cytotable.utils._remove_empty_dirs" title="Link to this definition">¶</a></dt>
 <dd><p>Recursively remove empty directories beneath <code class="docutils literal notranslate"><span class="pre">path</span></code> (bottom-up).</p>
@@ -3122,6 +3146,7 @@ files even for read-only queries against a WAL-mode database).</p>
 <li class="toctree-l3"><a class="reference internal" href="#cytotable.utils._natural_sort"><code class="docutils literal notranslate"><span class="pre">_natural_sort()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cytotable.utils._parsl_loaded"><code class="docutils literal notranslate"><span class="pre">_parsl_loaded()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cytotable.utils._raise_if_sqlite_readonly_error"><code class="docutils literal notranslate"><span class="pre">_raise_if_sqlite_readonly_error()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cytotable.utils._relation_to_arrow_table"><code class="docutils literal notranslate"><span class="pre">_relation_to_arrow_table()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cytotable.utils._remove_empty_dirs"><code class="docutils literal notranslate"><span class="pre">_remove_empty_dirs()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cytotable.utils._resolve_source_page_keys"><code class="docutils literal notranslate"><span class="pre">_resolve_source_page_keys()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cytotable.utils._sqlite_mixed_type_query_to_parquet"><code class="docutils literal notranslate"><span class="pre">_sqlite_mixed_type_query_to_parquet()</span></code></a></li>
