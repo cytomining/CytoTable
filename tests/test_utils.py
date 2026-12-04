@@ -22,11 +22,41 @@ from cytotable.utils import (
     _duckdb_reader,
     _generate_pagesets,
     _natural_sort,
+    _relation_to_arrow_table,
     _remove_empty_dirs,
     cloud_glob,
     find_anndata_metadata_field_names,
     map_pyarrow_type,
 )
+
+
+def test_relation_to_arrow_table_keeps_duplicate_column_names():
+    """
+    Test that _relation_to_arrow_table keeps duplicate names from a join.
+
+    DuckDB's relation Arrow export renames repeated names (`id` -> `id_1`),
+    which would hide duplicates from code that collapses them by name.
+    """
+
+    # DuckDB finds these Arrow tables by variable name (replacement scan),
+    # which is the binding that renames duplicates on Arrow export.
+    left_tbl = pa.table(  # pylint: disable=unused-variable
+        {"id": [1, 2], "a": ["x", "y"]}
+    )
+    right_tbl = pa.table(  # pylint: disable=unused-variable
+        {"id": [1, 2], "b": [True, False]}
+    )
+
+    with _duckdb_reader() as reader:
+        relation = reader.sql(
+            "SELECT * FROM left_tbl JOIN right_tbl ON left_tbl.id = right_tbl.id"
+        )
+        assert relation.to_arrow_table().column_names == ["id", "a", "id_1", "b"]
+        result = _relation_to_arrow_table(relation)
+
+    assert result.column_names == ["id", "a", "id", "b"]
+    assert result.num_rows == 2
+    assert result.column(1).to_pylist() == ["x", "y"]
 
 
 def test_duckdb_reader_uses_no_install_statements():

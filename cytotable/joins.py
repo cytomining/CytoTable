@@ -919,9 +919,15 @@ def _invalid_page_key_condition(column: str) -> str:
     Returns:
         str:
             A predicate matching nulls, NaN, and positive or negative infinity.
+            Written as a CASE expression because DuckDB 2.0 pushes a bare
+            ``NOT isfinite(col)`` filter into Parquet scans, where row-group
+            statistics ignore NaN and the matching rows are pruned away.
     """
     identifier = '"' + column.replace('"', '""') + '"'
-    return f"{identifier} IS NULL OR NOT isfinite({identifier})"
+    return (
+        f"{identifier} IS NULL OR "
+        f"CASE WHEN isfinite({identifier}) THEN FALSE ELSE TRUE END"
+    )
 
 
 def _sql_string_literal(value: str) -> str:

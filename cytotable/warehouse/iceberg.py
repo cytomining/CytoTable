@@ -1070,7 +1070,7 @@ def _read_sql_view(bundle: TinyCatalog, view_name: str) -> pd.DataFrame:
     Read a saved SQL view by materializing Iceberg tables into DuckDB.
     """
 
-    from cytotable.utils import _duckdb_reader
+    from cytotable.utils import _duckdb_reader, _relation_to_arrow_table
 
     registry = bundle._read_registry()
     spec = cast(dict[str, Any], cast(dict[str, Any], registry["views"])[view_name])
@@ -1083,7 +1083,7 @@ def _read_sql_view(bundle: TinyCatalog, view_name: str) -> pd.DataFrame:
                 bundle.load_table(tuple(qualified.split("."))).scan().to_arrow()
             )
             reader.register(table_name, arrow_table)
-        return reader.execute(sql).fetch_arrow_table().to_pandas()
+        return _relation_to_arrow_table(reader.sql(sql)).to_pandas()
 
 
 def _read_profile_with_images_view(bundle: TinyCatalog, view_name: str) -> pd.DataFrame:

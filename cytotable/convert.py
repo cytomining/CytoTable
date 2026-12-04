@@ -81,16 +81,9 @@ def _get_table_columns_and_types(
     # gather duckdb interpreted data typing. We gather 5 values for
     # each column to help with type inferences (where smaller sets
     # may yield lower data type accuracy for the full table).
+    create_query = "CREATE TABLE column_details AS SELECT * FROM &select_source LIMIT 5"
     select_query = """
-        /* we create an in-mem table for later use with the pragma_storage_info call
-        as this call only functions with materialized tables and not views or related */
-        CREATE TABLE column_details AS
-            (SELECT *
-            FROM &select_source
-            LIMIT 5
-            );
-
-        /* selects specific column metadata from pragma_storage_info */
+        /* pragma_storage_info requires a materialized table */
         SELECT DISTINCT
             column_id,
             column_name,
@@ -102,21 +95,11 @@ def _get_table_columns_and_types(
         ORDER BY column_id ASC;
         """
 
-    # attempt to read the data to parquet from duckdb
-    # with exception handling to read mixed-type data
-    # using sqlite3 and special utility function
+    # SQLite mixed-type columns may require a bounded read with sqlite3.
     try:
-        # isolate using new connection to read data based on pageset
-        # and export directly to parquet via duckdb (avoiding need to return data to python)
-        # perform the query and create a list of dictionaries with the column data for table
         with _duckdb_reader() as ddb_reader:
-            return (
-                ddb_reader.execute(
-                    select_query.replace("&select_source", select_source)
-                )
-                .fetch_arrow_table()
-                .to_pylist()
-            )
+            ddb_reader.execute(create_query.replace("&select_source", select_source))
+            return ddb_reader.sql(select_query).to_arrow_table().to_pylist()
 
     except duckdb.Error as e:
         _raise_if_sqlite_readonly_error(e, source_path=source_path)
@@ -135,13 +118,10 @@ def _get_table_columns_and_types(
                 limit=5,
             )
             with _duckdb_reader() as ddb_reader:
-                return (
-                    ddb_reader.execute(
-                        select_query.replace("&select_source", "arrow_data_tbl")
-                    )
-                    .fetch_arrow_table()
-                    .to_pylist()
+                ddb_reader.execute(
+                    create_query.replace("&select_source", "arrow_data_tbl")
                 )
+                return ddb_reader.sql(select_query).to_arrow_table().to_pylist()
         else:
             raise
 
@@ -555,12 +535,12 @@ def _source_pageset_to_parquet(
         # and export to parquet
         with _duckdb_reader() as ddb_reader:
             _write_parquet_table_with_metadata(
-                table=ddb_reader.execute(f"""
+                table=ddb_reader.sql(f"""
                     {base_query}
                     WHERE {source["page_key"]} BETWEEN {pageset[0]} AND {pageset[1]}
                     /* optional ordering per pageset */
                     {"ORDER BY " + source["page_key"] if sort_output else ""};
-                    """).fetch_arrow_table(),
+                    """).to_arrow_table(),
                 where=result_filepath,
             )
     # Include exception handling to read mixed-type data
@@ -1042,7 +1022,7 @@ def _join_source_pageset(
     from cytotable.utils import _duckdb_reader, _write_parquet_table_with_metadata
 
     with _duckdb_reader() as ddb_reader:
-        result = ddb_reader.execute(f"""
+        result = ddb_reader.sql(f"""
             WITH joined AS (
                 {joins}
             )
@@ -1051,7 +1031,7 @@ def _join_source_pageset(
             {f"WHERE {page_key} BETWEEN {pageset[0]} AND {pageset[1]}" if pageset is not None else ""}
             /* optional sorting per pagset */
             {"ORDER BY " + page_key if sort_output else ""};
-            """).fetch_arrow_table()
+            """).to_arrow_table()
 
     # drop nulls if specified
     if drop_null:
